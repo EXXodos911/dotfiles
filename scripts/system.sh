@@ -55,35 +55,13 @@ sudo sed -i 's/^# *deny = .*/deny = 5/' /etc/security/faillock.conf
 sudo sed -i 's|^\(auth\s\+required\s\+pam_faillock.so\)\s\+preauth.*$|\1 preauth silent deny=5 unlock_time=120|' /etc/pam.d/system-auth
 sudo sed -i 's|^\(auth\s\+\[default=die\]\s\+pam_faillock.so\)\s\+authfail.*$|\1 authfail deny=5 unlock_time=120|' /etc/pam.d/system-auth
 
-# SDDM
-sudo rm -rf /usr/share/sddm/themes/where-is-my-sddm-theme
-sudo cp -r "$DIR/../system/sddm/where_is_my_sddm_theme" /usr/share/sddm/themes/where-is-my-sddm-theme
-sudo mkdir -p /etc/sddm.conf.d
-sudo tee /etc/sddm.conf.d/theme.conf >/dev/null <<'EOF'
-[Theme]
-Current=where-is-my-sddm-theme
-EOF
-
-# Don't let SDDM create a password-locked keyring (we use a passwordless Default_keyring)
-sudo sed -i '/-auth.*pam_gnome_keyring\.so/d' /etc/pam.d/sddm
-sudo sed -i '/-password.*pam_gnome_keyring\.so/d' /etc/pam.d/sddm
+# Configure SDDM PAM for GNOME Keyring auto-unlock
+PAM_FILE=/etc/pam.d/sddm
+sudo sed -i '/pam_gnome_keyring\.so/d' "$PAM_FILE"
+sudo sed -i '/^auth[[:space:]].*include[[:space:]].*system-login/a auth        optional    pam_gnome_keyring.so' "$PAM_FILE"
+sudo sed -i '/^password[[:space:]].*include[[:space:]].*system-login/a password    optional    pam_gnome_keyring.so use_authtok' "$PAM_FILE"
+sudo sed -i '/^session[[:space:]].*include[[:space:]].*system-login/a session     optional    pam_gnome_keyring.so auto_start' "$PAM_FILE"
 sudo systemctl enable sddm.service
-
-# GNOME keyring (passwordless unlock)
-KEYRING_DIR="$HOME/.local/share/keyrings"
-mkdir -p "$KEYRING_DIR"
-cat > "$KEYRING_DIR/Default_keyring.keyring" <<EOF
-[keyring]
-display-name=Default keyring
-ctime=$(date +%s)
-mtime=0
-lock-on-idle=false
-lock-after=false
-EOF
-echo 'Default_keyring' > "$KEYRING_DIR/default"
-chmod 700 "$KEYRING_DIR"
-chmod 600 "$KEYRING_DIR/Default_keyring.keyring"
-chmod 644 "$KEYRING_DIR/default"
 
 # Power profile
 sudo systemctl enable --now power-profiles-daemon.service
