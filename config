@@ -1,145 +1,160 @@
-# Sway config: stock look with 2px borders instead of title bars.
-# Bindings and rules carried over from the Hyprland setup. Reference: man 5 sway
+# Default config for sway
+# Read `man 5 sway` for a complete reference.
 
 ### Variables
 set $mod Mod4
-set $term uwsm app -- xdg-terminal-exec
-set $menu fuzzel --launch-prefix='uwsm app --'
-set $scripts ~/.config/sway/scripts
 
-### Outputs (HDMI on the left, LG ultrawide on the right at 75 Hz)
-output HDMI-A-1 mode 1920x1080@60Hz position 0 0 color_profile srgb
-output DP-2 mode 2560x1080@74.991Hz position 1920 0 render_bit_depth 10 color_profile srgb
-output * bg ~/.config/wallpapers/1-pawel-czerwinski.jpg fill
+set $term uwsm-app -- ghostty
+set $menu uwsm-app -- fuzzel
 
-workspace 1 output HDMI-A-1
-workspace 2 output DP-2
+### Output configuration
+# Default wallpaper (more resolutions are available in /usr/share/backgrounds/sway/)
+# You can get the names of your outputs by running: swaymsg -t get_outputs
+output * bg /usr/share/backgrounds/sway/Sway_Wallpaper_Blue_1920x1080.png fill
+output HDMI-A-1 resolution 1920x1080 position 0,0
+output DP-2 resolution 2560x1080 position 1920,0
 
-### Input (English/Hebrew, Alt+Shift switches)
+gaps inner 5
+gaps outer 3
+
+default_border pixel 4
+client.focused #004466 #004466 #ffffff #66f0ff #66f0ff
+
+### Idle configuration
+# After 10 minutes turn off screens, after 30 lock pc
+exec swayidle -w \
+    timeout 600 'swaymsg "output * power off"' \
+        resume 'swaymsg "output * power on"' \
+    timeout 1800 'swaylock -f -c 000000' \
+    before-sleep 'swaylock -f -c 000000
+
+### Input configuration
 input type:keyboard {
-    xkb_layout us,il
-    xkb_options grp:alt_shift_toggle
-    repeat_rate 40
+    xkb_layout "us,il"
+    xkb_options "grp:alt_shift_toggle"
 }
 
-### Focus (like Hyprland: the pointer jumps to the window that keyboard focus moves to,
-### and hovering a window focuses it)
-mouse_warping container
-focus_follows_mouse yes
+# Read `man 5 sway-input` for more information about this section.
+bindsym $mod+Return exec $term
+bindsym $mod+w kill
+bindsym $mod+space exec $menu
 
-### Look
-default_border pixel 2
-default_floating_border pixel 2
-
-### Window rules
-for_window [app_id="^(com.gabm.satty|TUI.float|imv|mpv)$"] floating enable, resize set 875 600, move position center
-for_window [app_id="^(xdg-desktop-portal-gtk|org.gnome.Nautilus)$" title="^(Open.*Files?|Open [Ff]older.*|Save.*|All Files|.*wants to (open|save).*|[Cc]hoose.*)"] floating enable, resize set 875 600, move position center
-for_window [app_id="org.gnome.Calculator"] floating enable
-
-# Picture-in-picture: float on every workspace, top-right corner
-for_window [title="(?i)^picture.?in.?picture$"] floating enable, sticky enable, border none, resize set 600 338, move position 1280 40
-
-# Steam client windows float; games are steam_app_* and tile/fullscreen normally
-for_window [class="^steam$"] floating enable
-for_window [class="^steam$" title="^Steam$"] resize set 1100 700, move position center
-for_window [class="^steam$" title="^Friends List$"] resize set 460 800
-
-# Never blank the screen while something is fullscreen (games, videos)
-for_window [all] inhibit_idle fullscreen
-
-### Key bindings (--to-code keeps them working on the Hebrew layout)
-# Apps
-bindsym --to-code $mod+Return exec $term
-bindsym --to-code $mod+space exec $menu
-bindsym --to-code $mod+Shift+f exec uwsm app -- nautilus --new-window
-bindsym --to-code $mod+Shift+b exec uwsm app -- brave
-bindsym --to-code $mod+Shift+m exec uwsm app -- spotify
-bindsym --to-code $mod+Ctrl+s exec $term --app-id=TUI.float wiremix
-bindsym --to-code $mod+Ctrl+a exec $term --app-id=TUI.float btop
-
-# Windows
-bindsym --to-code $mod+w kill
-bindsym --to-code $mod+j layout toggle split
-bindsym --to-code $mod+t floating toggle
-bindsym --to-code $mod+f fullscreen toggle
-bindsym --to-code $mod+Alt+f layout toggle tabbed split
 floating_modifier $mod normal
 
+bindsym $mod+Shift+c reload
+bindsym $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
+
 bindsym $mod+Left focus left
-bindsym $mod+Right focus right
-bindsym $mod+Up focus up
 bindsym $mod+Down focus down
+bindsym $mod+Up focus up
+bindsym $mod+Right focus right
+
 bindsym $mod+Shift+Left move left
-bindsym $mod+Shift+Right move right
-bindsym $mod+Shift+Up move up
 bindsym $mod+Shift+Down move down
+bindsym $mod+Shift+Up move up
+bindsym $mod+Shift+Right move right
 
-# Resize: Super +/- width, Super+Shift +/- height; Alt = small steps, Ctrl = big steps
-bindsym --to-code $mod+minus resize shrink width 100px
-bindsym --to-code $mod+equal resize grow width 100px
-bindsym --to-code $mod+Shift+minus resize shrink height 100px
-bindsym --to-code $mod+Shift+equal resize grow height 100px
-bindsym --to-code $mod+Alt+minus resize shrink width 25px
-bindsym --to-code $mod+Alt+equal resize grow width 25px
-bindsym --to-code $mod+Shift+Alt+minus resize shrink height 25px
-bindsym --to-code $mod+Shift+Alt+equal resize grow height 25px
-bindsym --to-code $mod+Ctrl+minus resize shrink width 300px
-bindsym --to-code $mod+Ctrl+equal resize grow width 300px
-bindsym --to-code $mod+Ctrl+Shift+minus resize shrink height 300px
-bindsym --to-code $mod+Ctrl+Shift+equal resize grow height 300px
+# Workspaces
+# Switch to workspace
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+5 workspace number 5
+bindsym $mod+6 workspace number 6
+bindsym $mod+7 workspace number 7
+bindsym $mod+8 workspace number 8
+bindsym $mod+9 workspace number 9
+bindsym $mod+0 workspace number 10
 
-# Workspaces 1-10 on the number row
-bindsym --to-code $mod+1 workspace number 1
-bindsym --to-code $mod+2 workspace number 2
-bindsym --to-code $mod+3 workspace number 3
-bindsym --to-code $mod+4 workspace number 4
-bindsym --to-code $mod+5 workspace number 5
-bindsym --to-code $mod+6 workspace number 6
-bindsym --to-code $mod+7 workspace number 7
-bindsym --to-code $mod+8 workspace number 8
-bindsym --to-code $mod+9 workspace number 9
-bindsym --to-code $mod+0 workspace number 10
-bindsym --to-code $mod+Shift+1 move container to workspace number 1
-bindsym --to-code $mod+Shift+2 move container to workspace number 2
-bindsym --to-code $mod+Shift+3 move container to workspace number 3
-bindsym --to-code $mod+Shift+4 move container to workspace number 4
-bindsym --to-code $mod+Shift+5 move container to workspace number 5
-bindsym --to-code $mod+Shift+6 move container to workspace number 6
-bindsym --to-code $mod+Shift+7 move container to workspace number 7
-bindsym --to-code $mod+Shift+8 move container to workspace number 8
-bindsym --to-code $mod+Shift+9 move container to workspace number 9
-bindsym --to-code $mod+Shift+0 move container to workspace number 10
+# Move focused container to workspace
+bindsym $mod+Shift+1 move container to workspace number 1
+bindsym $mod+Shift+2 move container to workspace number 2
+bindsym $mod+Shift+3 move container to workspace number 3
+bindsym $mod+Shift+4 move container to workspace number 4
+bindsym $mod+Shift+5 move container to workspace number 5
+bindsym $mod+Shift+6 move container to workspace number 6
+bindsym $mod+Shift+7 move container to workspace number 7
+bindsym $mod+Shift+8 move container to workspace number 8
+bindsym $mod+Shift+9 move container to workspace number 9
+bindsym $mod+Shift+0 move container to workspace number 10
+
+
+# Layout stuff
+# Split the current object of your focus with
+bindsym $mod+c splith
+bindsym $mod+v splitv
+
+# Switch the current container between different layout styles
+bindsym $mod+t layout tabbed
+bindsym $mod+s layout toggle split
+
+# Make the current focus fullscreen
+bindsym $mod+f fullscreen
+
+# Toggle the current focus between tiling and floating mode
+bindsym $mod+Shift+t floating toggle
+
+# Swap focus between the tiling area and the floating area
+# Default is $mod+sapce
+bindsym $mod+d focus mode_toggle
+
+# Move focus to the parent container
+bindsym $mod+a focus parent
+
+
+# Scratchpad
+# Sway has a "scratchpad", which is a bag of holding for windows.
+# You can send windows there and get them back later.
+
+# Move the currently focused window to the scratchpad
+bindsym $mod+Shift+minus move scratchpad
+
+# Show the next scratchpad window or hide the focused scratchpad window.
+# If there are multiple scratchpad windows, this command cycles through them.
+bindsym $mod+minus scratchpad show
+
+
+# Resizing containers
+bindsym $mod+r mode "resize"
+
+mode "resize" {
+    bindsym Left resize shrink width 10px
+    bindsym Down resize grow height 10px
+    bindsym Up resize shrink height 10px
+    bindsym Right resize grow width 10px
+
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+
 
 # Utilities
-bindsym Print exec grimshot --notify savecopy area
-bindsym --to-code $mod+Shift+s exec grimshot --notify savecopy area
-bindsym --to-code $mod+r exec $scripts/screenrecord-menu.sh
-bindsym Alt+Print exec $scripts/screenrecord-menu.sh
-bindsym --to-code $mod+Ctrl+v exec $scripts/clipboard-menu.sh
-bindsym --to-code $mod+Ctrl+b exec ~/.config/waybar/sway-bar.sh toggle
-bindsym --to-code $mod+Ctrl+l input type:keyboard xkb_switch_layout 0; exec pidof swaylock || swaylock -f
-# OpenWhispr reads Ctrl+Super+Space itself (its keyboard listener in Hold mode);
-# Sway just swallows the combo so the focused app doesn't receive it
-bindsym --to-code Ctrl+$mod+space nop
+# Special keys to adjust volume via PulseAudio
+bindsym --locked XF86AudioMute exec pactl set-sink-mute \@DEFAULT_SINK@ toggle
+bindsym --locked XF86AudioLowerVolume exec pactl set-sink-volume \@DEFAULT_SINK@ -5%
+bindsym --locked XF86AudioRaiseVolume exec pactl set-sink-volume \@DEFAULT_SINK@ +5%
+bindsym --locked XF86AudioMicMute exec pactl set-source-mute \@DEFAULT_SOURCE@ toggle
 
-# Session
-bindsym --to-code $mod+Shift+c reload
-bindsym --to-code $mod+Shift+e exec swaynag -t warning -m 'Exit Sway and end the session?' -B 'Yes, exit' 'uwsm stop'
+# Special keys to control media via playerctl
+bindsym --locked XF86AudioPlay exec playerctl play-pause
+bindsym --locked XF86AudioPause exec playerctl play-pause
+bindsym --locked XF86AudioPrev exec playerctl previous
+bindsym --locked XF86AudioNext exec playerctl next
+bindsym --locked XF86AudioStop exec playerctl stop
 
-### Autostart
-# Hand the session environment to systemd/D-Bus first so `uwsm app` units see it
-exec exec uwsm finalize
-exec ~/.config/waybar/sway-bar.sh
-exec uwsm app -- mako
-exec uwsm app -- /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
-exec uwsm app -- wl-paste --type text --watch cliphist store
-exec uwsm app -- wl-paste --type image --watch cliphist store
-exec uwsm app -- autotiling
+# Status Bar
+# Read `man 5 sway-bar` for more information about this section.
+bar {
+    position top
 
-# Idle: only turn the screens off after 20 idle minutes (any key or mouse move wakes them,
-# no password). Lock only when the PC goes to sleep; lock manually with Super+Ctrl+L.
-exec uwsm app -- swayidle -w \
-    timeout 1200 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
-    before-sleep 'swaylock -f'
+    # When the status_command prints a new line to stdout, swaybar updates.
+    status_command while date +'%A %Y-%m-%d %R'; do sleep 1; done
+    colors {
+        statusline #ffffff
+        background #323232
+        inactive_workspace #32323200 #32323200 #5c5c5c
+    }
+}
 
 include /etc/sway/config.d/*
