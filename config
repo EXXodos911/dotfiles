@@ -1,21 +1,3 @@
-### ==== THEME (swap wallpapers / colors here) ====
-set $wall_left  /home/exxo/Downloads/NatureOfFear.jpeg
-set $wall_right /home/exxo/Pictures/wallpapers/NatureOfFear-2560x1080.jpg
-
-output HDMI-A-1 bg $wall_left fill
-output DP-2 bg $wall_right fill
-
-default_border pixel 2
-default_floating_border pixel 2
-
-# class                 border  bg      text    indicator child_border
-# "Ghost": borders nearly melt into the painting
-client.focused          #4A4540 #4A4540 #C4BCB0 #6B6051   #4A4540
-client.focused_inactive #2B2A27 #2B2A27 #6B6051 #2B2A27   #2B2A27
-client.unfocused        #20201F #20201F #534839 #20201F   #20201F
-client.urgent           #6B2A20 #6B2A20 #C4BCB0 #6B2A20   #6B2A20
-### ================================================
-
 # Default config for sway
 # Read `man 5 sway` for a complete reference.
 
@@ -31,9 +13,8 @@ set $menu uwsm-app -- fuzzel
 output HDMI-A-1 resolution 1920x1080 position 0,0
 output DP-2 resolution 2560x1080 position 1920,0
 
-gaps inner 5
-gaps outer 3
-
+hide_edge_borders both
+focus_follows_mouse no
 
 ### Idle configuration
 # After 10 minutes turn off screens, after 30 lock pc
@@ -164,7 +145,7 @@ bar {
     position top
 
     # When the status_command prints a new line to stdout, swaybar updates.
-    status_command while date +'%A %Y-%m-%d %R'; do sleep 1; done
+    status_command while date +'%R %A %Y-%m-%d'; do sleep 1; done
     colors {
         statusline #ffffff
         background #323232
