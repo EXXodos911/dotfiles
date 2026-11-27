@@ -16,13 +16,18 @@ output DP-2 resolution 2560x1080 position 1920,0
 hide_edge_borders both
 focus_follows_mouse no
 
+### Autostart
+exec uwsm-app -- mako
+exec uwsm-app -- wl-paste --type text --watch cliphist store
+exec uwsm-app -- wl-paste --type image --watch cliphist store
+
 ### Idle configuration
 # After 10 minutes turn off screens, after 30 lock pc
-exec swayidle -w \
+exec uwsm-app -- swayidle -w \
     timeout 600 'swaymsg "output * power off"' \
         resume 'swaymsg "output * power on"' \
     timeout 1800 'swaylock -f -c 000000' \
-    before-sleep 'swaylock -f -c 000000
+    before-sleep 'swaylock -f -c 000000'
 
 ### Input configuration
 input type:keyboard {
@@ -36,6 +41,19 @@ bindsym $mod+w kill
 bindsym $mod+space exec $menu
 
 floating_modifier $mod normal
+
+# Apps (--to-code: binds also work while the Hebrew layout is active)
+bindsym --to-code $mod+Shift+f exec uwsm-app -- nautilus --new-window
+bindsym --to-code $mod+Shift+b exec uwsm-app -- brave
+
+# Region screenshot, screen recording, clipboard history
+bindsym Print exec ~/.config/sway/scripts/screenshot.sh
+bindsym --to-code $mod+Shift+s exec ~/.config/sway/scripts/screenshot.sh
+bindsym --to-code $mod+Shift+r exec ~/.config/sway/scripts/screenrecord-menu.sh
+bindsym --to-code $mod+Ctrl+v exec ~/.config/sway/scripts/clipboard-menu.sh
+
+# Lock, switching to the US layout first so the password types correctly
+bindsym --to-code $mod+Ctrl+l input type:keyboard xkb_switch_layout 0, exec pidof swaylock || swaylock -f -c 000000
 
 bindsym $mod+Shift+c reload
 bindsym $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
