@@ -20,18 +20,23 @@ for_window [title="(?i)picture.?in.?picture"] floating enable, sticky enable, bo
 for_window [app_id="com.gabm.satty"] floating enable
 for_window [app_id="org.gnome.Calculator"] floating enable
 
+# Never blank or lock the screen while something is fullscreen (video, games)
+for_window [app_id=".*"] inhibit_idle fullscreen
+for_window [class=".*"] inhibit_idle fullscreen
+
 ### Autostart
 exec uwsm-app -- mako
 exec uwsm-app -- wl-paste --type text --watch cliphist store
 exec uwsm-app -- wl-paste --type image --watch cliphist store
+exec uwsm-app -- /usr/lib/mate-polkit/polkit-mate-authentication-agent-1
 
 ### Idle configuration
 # After 10 minutes turn off screens, after 30 lock pc
 exec uwsm-app -- swayidle -w \
     timeout 600 'swaymsg "output * power off"' \
         resume 'swaymsg "output * power on"' \
-    timeout 1800 'swaylock -f -c 000000' \
-    before-sleep 'swaylock -f -c 000000'
+    timeout 1800 'swaylock -f' \
+    before-sleep 'swaylock -f'
 
 ### Input configuration
 input type:keyboard {
@@ -57,7 +62,7 @@ bindsym --to-code $mod+Shift+r exec ~/.config/sway/scripts/screenrecord-menu.sh
 bindsym --to-code $mod+Ctrl+v exec ~/.config/sway/scripts/clipboard-menu.sh
 
 # Lock
-bindsym --to-code $mod+Ctrl+l exec pidof swaylock || swaylock -f -c 000000
+bindsym --to-code $mod+Ctrl+l exec pidof swaylock || swaylock -f
 
 bindsym --to-code $mod+Shift+c reload
 bindsym --to-code $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
