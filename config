@@ -12,7 +12,6 @@ output HDMI-A-1 resolution 1920x1080 position 0,0
 output DP-2 resolution 2560x1080 position 1920,0
 
 hide_edge_borders both
-#focus_follows_mouse always
 mouse_warping container
 
 ### Window rules
@@ -46,8 +45,8 @@ input type:keyboard {
 
 # Read `man 5 sway-input` for more information about this section.
 bindsym $mod+Return exec $term
-bindsym --to-code $mod+w kill
 bindsym $mod+space exec $menu
+bindsym --to-code $mod+w kill
 
 floating_modifier $mod normal
 
