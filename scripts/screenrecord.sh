@@ -87,7 +87,7 @@ stop_screenrecording() {
 }
 
 toggle_screenrecording_indicator() {
-  pkill -RTMIN+8 waybar
+  pkill -RTMIN+8 -x waybar
 }
 
 screenrecording_active() {

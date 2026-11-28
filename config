@@ -3,18 +3,22 @@
 
 ### Variables
 set $mod Mod4
-
 set $term uwsm-app -- ghostty
 set $menu uwsm-app -- fuzzel
 
 ### Output configuration
-# Default wallpaper (more resolutions are available in /usr/share/backgrounds/sway/)
 # You can get the names of your outputs by running: swaymsg -t get_outputs
 output HDMI-A-1 resolution 1920x1080 position 0,0
 output DP-2 resolution 2560x1080 position 1920,0
 
 hide_edge_borders both
-focus_follows_mouse no
+#focus_follows_mouse always
+mouse_warping container
+
+### Window rules
+for_window [title="(?i)picture.?in.?picture"] floating enable, sticky enable, border none, resize set 600 338, move position 65 ppt 4 ppt
+for_window [app_id="com.gabm.satty"] floating enable
+for_window [app_id="org.gnome.Calculator"] floating enable
 
 ### Autostart
 exec uwsm-app -- mako
@@ -37,12 +41,12 @@ input type:keyboard {
 
 # Read `man 5 sway-input` for more information about this section.
 bindsym $mod+Return exec $term
-bindsym $mod+w kill
+bindsym --to-code $mod+w kill
 bindsym $mod+space exec $menu
 
 floating_modifier $mod normal
 
-# Apps (--to-code: binds also work while the Hebrew layout is active)
+# Apps
 bindsym --to-code $mod+Shift+f exec uwsm-app -- nautilus --new-window
 bindsym --to-code $mod+Shift+b exec uwsm-app -- brave
 
@@ -52,11 +56,11 @@ bindsym --to-code $mod+Shift+s exec ~/.config/sway/scripts/screenshot.sh
 bindsym --to-code $mod+Shift+r exec ~/.config/sway/scripts/screenrecord-menu.sh
 bindsym --to-code $mod+Ctrl+v exec ~/.config/sway/scripts/clipboard-menu.sh
 
-# Lock, switching to the US layout first so the password types correctly
-bindsym --to-code $mod+Ctrl+l input type:keyboard xkb_switch_layout 0, exec pidof swaylock || swaylock -f -c 000000
+# Lock
+bindsym --to-code $mod+Ctrl+l exec pidof swaylock || swaylock -f -c 000000
 
-bindsym $mod+Shift+c reload
-bindsym $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
+bindsym --to-code $mod+Shift+c reload
+bindsym --to-code $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
 
 bindsym $mod+Left focus left
 bindsym $mod+Down focus down
@@ -96,25 +100,25 @@ bindsym $mod+Shift+0 move container to workspace number 10
 
 # Layout stuff
 # Split the current object of your focus with
-bindsym $mod+c splith
-bindsym $mod+v splitv
+bindsym --to-code $mod+c splith
+bindsym --to-code $mod+v splitv
 
 # Switch the current container between different layout styles
-bindsym $mod+t layout tabbed
-bindsym $mod+s layout toggle split
+bindsym --to-code $mod+t layout tabbed
+bindsym --to-code $mod+s layout toggle split
 
 # Make the current focus fullscreen
-bindsym $mod+f fullscreen
+bindsym --to-code $mod+f fullscreen
 
 # Toggle the current focus between tiling and floating mode
-bindsym $mod+Shift+t floating toggle
+bindsym --to-code $mod+Shift+t floating toggle
 
 # Swap focus between the tiling area and the floating area
 # Default is $mod+sapce
-bindsym $mod+d focus mode_toggle
+bindsym --to-code $mod+d focus mode_toggle
 
 # Move focus to the parent container
-bindsym $mod+a focus parent
+bindsym --to-code $mod+a focus parent
 
 
 # Scratchpad
@@ -130,7 +134,7 @@ bindsym $mod+minus scratchpad show
 
 
 # Resizing containers
-bindsym $mod+r mode "resize"
+bindsym --to-code $mod+r mode "resize"
 
 mode "resize" {
     bindsym Left resize shrink width 10px

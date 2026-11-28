@@ -1,4 +1,4 @@
-!/bin/bash
+#!/bin/bash
 
 # If already recording, stop it
 if pgrep -f "^gpu-screen-recorder" >/dev/null; then
