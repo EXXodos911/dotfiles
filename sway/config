@@ -11,6 +11,9 @@ set $menu uwsm-app -- fuzzel
 output HDMI-A-1 resolution 1920x1080 position 0,0
 output DP-2 resolution 2560x1080 position 1920,0
 
+# Wallpaper (sway starts swaybg itself)
+output * bg ~/.config/wallpapers/1-pawel-czerwinski.jpg fill
+
 hide_edge_borders both
 mouse_warping container
 
