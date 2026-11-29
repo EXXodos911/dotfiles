@@ -1,9 +1,0 @@
-// Minimal slate look with all the features of config-sway.jsonc (icons, tray drawer, clock toggle, etc.).
-// Only the workspace label changes: plain numbers instead of the focused-dot icon.
-{
-  "include": ["~/.config/waybar/config-sway.jsonc"],
-  "sway/workspaces": {
-    "format": "{name}",
-    "persistent-workspaces": { "1": [], "2": [], "3": [], "4": [], "5": [] }
-  }
-}

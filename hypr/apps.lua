@@ -1,5 +1,0 @@
-require("apps.browser")
-require("apps.hyprshot")
-require("apps.pip")
-require("apps.steam")
-require("apps.system")
