@@ -1,0 +1,47 @@
+/* Minimal slate look: same layout/spacing as style-sway.css, recoloured to a flat navy bar */
+@import "style-sway.css";
+
+@define-color foreground #a6adbb;
+@define-color background #1b202c;
+
+* {
+  background-color: transparent;
+  color: @foreground;
+}
+
+window#waybar {
+  background-color: @background;
+  border-bottom: 1px solid #2a303d;
+}
+
+tooltip {
+  background-color: #232838;
+  border: 1px solid #2a303d;
+}
+
+#workspaces button {
+  padding: 0 8px;
+  margin: 0;
+  color: #6c7386;
+}
+
+#workspaces button:hover {
+  background-color: #232838;
+}
+
+#workspaces button.focused {
+  background-color: #272c3c;
+  color: #c8cedb;
+}
+
+#workspaces button.urgent {
+  color: #d08a8a;
+}
+
+#clock {
+  color: #8b91a1;
+}
+
+#custom-screenrecording-indicator.active {
+  color: #d08a8a;
+}

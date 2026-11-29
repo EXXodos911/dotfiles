@@ -19,26 +19,6 @@ hl.config({
     layout = "dwindle",
   },
 
-  decoration = {
-    rounding = 0,
-
-    shadow = {
-      enabled = true,
-      range = 2,
-      render_power = 3,
-      color = "rgba(1a1a1aee)",
-    },
-
-    blur = {
-      enabled = true,
-      size = 2,
-      passes = 2,
-      special = true,
-      brightness = 0.60,
-      contrast = 0.75,
-    },
-  },
-
   group = {
     col = {
       border_active = active_border_color,
@@ -70,6 +50,10 @@ hl.config({
   animations = {
     enabled = true,
   },
+
+  render = {
+    cm_auto_hdr = 0,
+  }
 })
 
 -- Default animations, see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Animations/

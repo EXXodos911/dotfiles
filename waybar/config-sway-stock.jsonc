@@ -1,0 +1,15 @@
+// Stock-Sway look: same modules as config-sway.jsonc, plain workspace numbers
+{
+  "include": ["~/.config/waybar/config-sway.jsonc"],
+  "height": 22,
+  "sway/workspaces": {
+    "format": "{name}",
+    "persistent-workspaces": {
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": []
+    }
+  }
+}

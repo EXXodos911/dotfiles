@@ -10,3 +10,5 @@ fi
 alias ..='cd ..'
 alias ...='cd ../..'
 alias ....='cd ../../..'
+
+alias pwnclg='ssh -i ~/.ssh/key hacker@dojo.pwn.college'

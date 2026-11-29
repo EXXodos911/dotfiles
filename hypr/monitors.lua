@@ -12,7 +12,8 @@ hl.monitor({
     output = "DP-2",
     mode = "2560x1080",
     position = "1920x0",
-    scale = 1
+    scale = 1,
+    bitdepth = 10,
 })
 
 hl.workspace_rule({ workspace = "1", monitor = "HDMI-A-1", default = true })

@@ -1,0 +1,6 @@
+/* Your current waybar look, plus the class Sway uses for empty persistent workspaces */
+@import "style.css";
+
+#workspaces button.persistent {
+  opacity: 0.5;
+}
