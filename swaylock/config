@@ -1,0 +1,8 @@
+# Plain dark lock screen; type the password and press Enter
+color=000000
+indicator-radius=90
+indicator-thickness=8
+font=JetBrainsMono Nerd Font
+ignore-empty-password
+show-failed-attempts
+show-keyboard-layout

@@ -1,0 +1,2 @@
+# Sway-only session environment (shared variables live in ./env)
+export XDG_SCREENSHOTS_DIR="$HOME/Pictures/Screenshots"

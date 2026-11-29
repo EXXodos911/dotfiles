@@ -1,0 +1,6 @@
+# Screen-share picker: lists monitors (and windows) in fuzzel
+[screencast]
+chooser_type=dmenu
+chooser_cmd=fuzzel --dmenu
+# Two GPUs: uncomment if shared screens come out black or garbled
+#force_mod_linear=1
