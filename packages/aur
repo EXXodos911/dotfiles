@@ -1,14 +1,14 @@
+# AUR packages (installed with yay). Lines starting with # are ignored.
 brave-bin
-elephant
-elephant-clipboard
-elephant-desktopapplications
-elephant-providerlist
 mullvad-browser-bin
+ladybird-bin
 visual-studio-code-bin
-spicetify-cli
 vesktop-bin
 spotify
-hyprland-preview-share-picker-git
+spicetify-cli
+localsend-bin
+marktext-bin
+zoom
+lunar-client
+t3code-nightly-bin
 yaru-icon-theme
-xdg-terminal-exec
-walker

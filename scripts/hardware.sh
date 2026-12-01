@@ -16,7 +16,7 @@ sudo systemctl mask systemd-networkd-wait-online.service
 echo 'options usbcore autosuspend=-1' | sudo tee /etc/modprobe.d/disable-usb-autosuspend.conf >/dev/null
 
 # Wireless regulatory domain
-echo 'WIRELESS_REGDOM=IL' | sudo tee -a /etc/conf.d/wireless-regdom >/dev/null
+sudo sed -i 's/^#\?WIRELESS_REGDOM="\?IL"\?$/WIRELESS_REGDOM="IL"/' /etc/conf.d/wireless-regdom
 if command -v iw &>/dev/null; then
   sudo iw reg set IL
 fi

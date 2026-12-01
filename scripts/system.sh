@@ -3,8 +3,9 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# DNS (Quad9)
-sudo tee /etc/systemd/resolved.conf >/dev/null <<'EOF'
+# DNS (Quad9) via systemd-resolved
+sudo mkdir -p /etc/systemd/resolved.conf.d
+sudo tee /etc/systemd/resolved.conf.d/dns.conf >/dev/null <<'EOF'
 [Resolve]
 DNS=9.9.9.9
 FallbackDNS=9.9.9.9 149.112.112.112
@@ -25,6 +26,7 @@ done
 # Firewall
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
+sudo ufw allow 53317 comment 'LocalSend'
 sudo ufw --force enable
 sudo systemctl enable ufw
 
@@ -40,13 +42,27 @@ sudo tee /etc/systemd/system/user@.service.d/faster-shutdown.conf >/dev/null <<'
 DefaultTimeoutStopSec=5s
 EOF
 
+# Cap the journal size
+sudo mkdir -p /etc/systemd/journald.conf.d
+sudo tee /etc/systemd/journald.conf.d/size.conf >/dev/null <<'EOF'
+[Journal]
+SystemMaxUse=300M
+EOF
+
 # Sysctl tweaks
 echo 'fs.inotify.max_user_watches=524288' | sudo tee /etc/sysctl.d/90-file-watchers.conf >/dev/null
-echo 'net.ipv4.tcp_mtu_probing=1' | sudo tee -a /etc/sysctl.d/99-sysctl.conf >/dev/null
+echo 'net.ipv4.tcp_mtu_probing=1' | sudo tee /etc/sysctl.d/99-sysctl.conf >/dev/null
+sudo tee /etc/sysctl.d/90-security.conf >/dev/null <<'EOF'
+kernel.dmesg_restrict = 1
+kernel.kptr_restrict = 2
+kernel.yama.ptrace_scope = 1
+fs.protected_fifos = 2
+fs.protected_regular = 2
+EOF
 sudo sysctl --system >/dev/null
 
 # Groups
-sudo usermod -aG input "$USER"
+sudo usermod -aG input,docker,libvirt "$USER"
 
 # More sudo tries
 echo 'Defaults passwd_tries=5' | sudo tee /etc/sudoers.d/passwd-tries >/dev/null
@@ -55,88 +71,82 @@ sudo sed -i 's/^# *deny = .*/deny = 5/' /etc/security/faillock.conf
 sudo sed -i 's|^\(auth\s\+required\s\+pam_faillock.so\)\s\+preauth.*$|\1 preauth silent deny=5 unlock_time=120|' /etc/pam.d/system-auth
 sudo sed -i 's|^\(auth\s\+\[default=die\]\s\+pam_faillock.so\)\s\+authfail.*$|\1 authfail deny=5 unlock_time=120|' /etc/pam.d/system-auth
 
-# Configure SDDM PAM for GNOME Keyring auto-unlock
-PAM_FILE=/etc/pam.d/sddm
-sudo sed -i '/pam_gnome_keyring\.so/d' "$PAM_FILE"
-sudo sed -i '/^auth[[:space:]].*include[[:space:]].*system-login/a auth        optional    pam_gnome_keyring.so' "$PAM_FILE"
-sudo sed -i '/^password[[:space:]].*include[[:space:]].*system-login/a password    optional    pam_gnome_keyring.so use_authtok' "$PAM_FILE"
-sudo sed -i '/^session[[:space:]].*include[[:space:]].*system-login/a session     optional    pam_gnome_keyring.so auto_start' "$PAM_FILE"
-sudo systemctl enable sddm.service
+# Login: greetd + tuigreet, starting Sway through uwsm
+sudo mkdir -p /usr/local/share/wayland-sessions
+sudo tee /usr/local/share/wayland-sessions/sway-uwsm.desktop >/dev/null <<'EOF'
+[Desktop Entry]
+Name=Sway (uwsm-managed)
+Comment=An i3-compatible Wayland compositor
+Exec=uwsm start -e -D sway -- sway.desktop
+TryExec=uwsm
+DesktopNames=sway
+Type=Application
+EOF
+sudo tee /etc/greetd/config.toml >/dev/null <<'EOF'
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --asterisks --remember --remember-session --sessions /usr/local/share/wayland-sessions:/usr/share/wayland-sessions --cmd 'uwsm start -e -D sway -- sway.desktop'"
+user = "greeter"
+EOF
+# Keep boot messages from drawing over tuigreet
+sudo mkdir -p /etc/systemd/system/greetd.service.d
+sudo tee /etc/systemd/system/greetd.service.d/override.conf >/dev/null <<'EOF'
+[Service]
+Type=idle
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+EOF
+# Unlock GNOME Keyring at login
+if ! grep -q pam_gnome_keyring /etc/pam.d/greetd; then
+  sudo tee -a /etc/pam.d/greetd >/dev/null <<'EOF'
+auth       optional     pam_gnome_keyring.so
+password   optional     pam_gnome_keyring.so use_authtok
+session    optional     pam_gnome_keyring.so auto_start
+EOF
+fi
+sudo systemctl enable greetd.service
+
+# Containers and VMs
+sudo systemctl enable docker.service
+# libvirt uses iptables so its NAT rules coexist with ufw and docker
+sudo sed -i 's/^#\?firewall_backend = .*/firewall_backend = "iptables"/' /etc/libvirt/network.conf
+sudo systemctl enable --now libvirtd.service
+sudo virsh -c qemu:///system net-autostart default || true
+
+# Tailscale (run `sudo tailscale up` after reboot to log in)
+sudo systemctl enable tailscaled.service
 
 # Power profile
 sudo systemctl enable --now power-profiles-daemon.service
 powerprofilesctl set performance || true
 
-# Kernel modules cleanup
+# Maintenance timers
 sudo systemctl enable linux-modules-cleanup.service
+sudo systemctl enable paccache.timer
+sudo systemctl enable fstrim.timer
+sudo systemctl enable arch-audit.timer
+sudo systemctl enable fwupd-refresh.timer
 
-# Screen recordings directory
-mkdir -p "${XDG_VIDEOS_DIR:-$HOME/Videos}/Recordings"
-chmod +x ~/.config/hypr/scripts/screenrecord-menu.sh
-chmod +x ~/.config/hypr/scripts/screenrecord.sh
+# Screenshot and recording directories (used by the Sway scripts)
+mkdir -p ~/Pictures/Screenshots ~/Videos/Recordings
 
-# Nautilus icon symlinks
+# Yaru lacks these Nautilus arrows; borrow Adwaita's
 sudo ln -snf /usr/share/icons/Adwaita/symbolic/actions/go-previous-symbolic.svg /usr/share/icons/Yaru/scalable/actions/go-previous-symbolic.svg
 sudo ln -snf /usr/share/icons/Adwaita/symbolic/actions/go-next-symbolic.svg /usr/share/icons/Yaru/scalable/actions/go-next-symbolic.svg
+sudo gtk-update-icon-cache /usr/share/icons/Yaru
 
-# GTK theme and icons
+# GTK theme, icons and Nautilus view
 gsettings set org.gnome.desktop.interface gtk-theme "Adwaita-dark"
 gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"
 gsettings set org.gnome.desktop.interface icon-theme "Yaru-blue"
-sudo gtk-update-icon-cache /usr/share/icons/Yaru
+gsettings set org.gnome.nautilus.preferences default-folder-viewer "list-view"
 
-# Enable elephant
-elephant service enable
-
-# Default MIME associations
-xdg-mime default org.gnome.Nautilus.desktop inode/directory
-
-xdg-mime default imv.desktop image/png
-xdg-mime default imv.desktop image/jpeg
-xdg-mime default imv.desktop image/gif
-xdg-mime default imv.desktop image/webp
-xdg-mime default imv.desktop image/bmp
-xdg-mime default imv.desktop image/tiff
-
-xdg-settings set default-web-browser brave-browser.desktop
-xdg-mime default brave-browser.desktop x-scheme-handler/http
-xdg-mime default brave-browser.desktop x-scheme-handler/https
-xdg-mime default brave-browser.desktop x-scheme-handler/mailto
-xdg-mime default brave-browser.desktop application/pdf
-
-xdg-mime default mpv.desktop video/mp4
-xdg-mime default mpv.desktop video/x-msvideo
-xdg-mime default mpv.desktop video/x-matroska
-xdg-mime default mpv.desktop video/x-flv
-xdg-mime default mpv.desktop video/x-ms-wmv
-xdg-mime default mpv.desktop video/mpeg
-xdg-mime default mpv.desktop video/ogg
-xdg-mime default mpv.desktop video/webm
-xdg-mime default mpv.desktop video/quicktime
-xdg-mime default mpv.desktop video/3gpp
-xdg-mime default mpv.desktop video/3gpp2
-xdg-mime default mpv.desktop video/x-ms-asf
-xdg-mime default mpv.desktop video/x-ogm+ogg
-xdg-mime default mpv.desktop video/x-theora+ogg
-xdg-mime default mpv.desktop application/ogg
-
-xdg-mime default nvim.desktop text/plain
-xdg-mime default nvim.desktop text/english
-xdg-mime default nvim.desktop text/x-makefile
-xdg-mime default nvim.desktop text/x-c++hdr
-xdg-mime default nvim.desktop text/x-c++src
-xdg-mime default nvim.desktop text/x-chdr
-xdg-mime default nvim.desktop text/x-csrc
-xdg-mime default nvim.desktop text/x-java
-xdg-mime default nvim.desktop text/x-moc
-xdg-mime default nvim.desktop text/x-pascal
-xdg-mime default nvim.desktop text/x-tcl
-xdg-mime default nvim.desktop text/x-tex
-xdg-mime default nvim.desktop application/x-shellscript
-xdg-mime default nvim.desktop text/x-c
-xdg-mime default nvim.desktop text/x-c++
-xdg-mime default nvim.desktop text/x-csharp
-xdg-mime default nvim.desktop application/xml
-xdg-mime default nvim.desktop text/xml
+# Default apps come from mimeapps.list in the dotfiles repo
 
 sudo systemctl daemon-reload
