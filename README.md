@@ -1,16 +1,18 @@
-# Installer
+# dotfiles
 
-Post-archinstall setup for my Arch + Sway machine. Run as the normal user (not root) after the first boot:
+My Arch + Sway setup. Files mirror `~/.config`, plus `bashrc` and `bash_profile`.
+
+## Fresh install
+
+After archinstall, log in as your user and run:
 
 ```bash
-git clone https://github.com/EXXodos911/installer
-./installer/install.sh
+git clone https://github.com/EXXodos911/dotfiles
+cd dotfiles
+./deploy.sh
 ```
 
-- `scripts/packages.sh`: pacman tweaks (Color, multilib, IgnorePkg), yay, repo and AUR packages, pwntools, LazyVim
-- `scripts/dotfiles.sh`: deploys [dotfiles](https://github.com/EXXodos911/dotfiles) into `~/.config`, bash files, Nautilus templates
-- `scripts/system.sh`: DNS, firewall, sysctl, sudo/faillock, greetd + tuigreet, keyring unlock, docker, libvirt, tailscale, timers, GTK theme
-- `scripts/hardware.sh`: AMD drivers, Bluetooth, iwd, USB autosuspend, Wi-Fi region
+`deploy.sh` installs the packages, copies the configs into `~/.config`, and sets up
+login (greetd + tuigreet), network, firewall, services and theme. Reboot when it finishes.
 
-archinstall is expected to handle disks, bootloader/UKI, locale, keymap, zram, PipeWire, Bluetooth and the iwd/networkd network config.
-After reboot, run `sudo tailscale up` to log in to Tailscale.
+The old Hyprland setup is in the `hyprland-2026-11-29` tag.
