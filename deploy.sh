@@ -12,7 +12,6 @@ BASE=(
   base-devel
   git
   rsync
-  xdg-user-dirs
 
   # Sway desktop
   sway
@@ -239,6 +238,9 @@ gpg --auto-key-locate nodefault,wkd --locate-keys torbrowser@torproject.org
 yay -S --needed "${AUR[@]}"
 
 echo "==> Dotfiles"
+# Must exist before user-dirs.dirs is used: xdg-user-dirs-update (run at login) points
+# missing folders at $HOME instead of creating them
+mkdir -p ~/{Desktop,Downloads,Templates,Documents,Music,Pictures,Videos}
 mkdir -p ~/.config
 if [[ -n "$(ls -A ~/.config)" ]]; then
   BACKUP="$HOME/.config-backup-$(date +%Y%m%d-%H%M%S)"
@@ -252,10 +254,8 @@ cp "$DIR/bash_profile" ~/.bash_profile
 find ~/.config -name '*.sh' -exec chmod +x {} +
 # Bookmarks hold absolute paths
 sed -i "s|/home/exxo|$HOME|g" ~/.config/gtk-3.0/bookmarks
-xdg-user-dirs-update
 
 # Nautilus "New Document" template
-mkdir -p ~/Templates
 touch ~/Templates/"New Text File.txt"
 
 echo "==> Network"
