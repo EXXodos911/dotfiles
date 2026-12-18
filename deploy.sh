@@ -233,6 +233,8 @@ if ! command -v yay &>/dev/null; then
   (cd /tmp/yay-install && makepkg -si --noconfirm)
   rm -rf /tmp/yay-install
 fi
+# Mullvad Browser is signed by the Tor Browser developers; its build fails without their key
+gpg --auto-key-locate nodefault,wkd --locate-keys torbrowser@torproject.org
 # Interactive, so PKGBUILDs can be reviewed
 yay -S --needed "${AUR[@]}"
 
