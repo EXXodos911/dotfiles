@@ -1,10 +1,8 @@
 #!/bin/bash
 # Post-archinstall setup for my Arch + Sway machine.
 # Run as the normal user (not root) from the repo: ./deploy.sh
-# Made for archinstall's "minimal" profile. archinstall handles disks, bootloader/UKI,
-# kernel, locale, keymap, timezone, hostname and the user. Pick "Copy ISO network
-# configuration" so the machine is online for the first run; this script then sets up
-# networkd, iwd, DNS, zram, PipeWire and everything else itself.
+# Assumes archinstall with the minimal profile, and these chosen there: PipeWire, Bluetooth,
+# zram, UKI and "Copy ISO network configuration".
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -50,17 +48,8 @@ BASE=(
   libappindicator
 
   # Audio, Bluetooth, network
-  pipewire
-  pipewire-alsa
-  pipewire-jack
-  pipewire-pulse
-  gst-plugin-pipewire
-  libpulse
-  wireplumber
   wiremix
   alsa-utils
-  bluez
-  bluez-utils
   bluetui
   iwd
   impala
@@ -69,7 +58,6 @@ BASE=(
   ufw
   bolt
   power-profiles-daemon
-  zram-generator
   kernel-modules-hook
   fwupd
   arch-audit
@@ -278,73 +266,15 @@ FallbackDNS=9.9.9.9 149.112.112.112
 EOT
 sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 sudo systemctl enable --now systemd-resolved
-# systemd-networkd for wired, Wi-Fi and mobile links (Ethernet preferred, then Wi-Fi).
-# Same as the Arch ISO's files, but DHCP/RA DNS is ignored so Quad9 is always used.
-sudo mkdir -p /etc/systemd/network
-sudo tee /etc/systemd/network/20-ethernet.network >/dev/null <<'EOT'
-[Match]
-Type=ether
-# Exclude virtual Ethernet interfaces
-Kind=!*
-
-[Link]
-RequiredForOnline=routable
-
-[Network]
-DHCP=yes
-MulticastDNS=yes
-
-[DHCPv4]
-UseDNS=no
-RouteMetric=100
-
-[IPv6AcceptRA]
-UseDNS=no
-RouteMetric=100
-EOT
-sudo tee /etc/systemd/network/20-wlan.network >/dev/null <<'EOT'
-[Match]
-Type=wlan
-
-[Link]
-RequiredForOnline=routable
-
-[Network]
-DHCP=yes
-MulticastDNS=yes
-
-[DHCPv4]
-UseDNS=no
-RouteMetric=600
-
-[IPv6AcceptRA]
-UseDNS=no
-RouteMetric=600
-EOT
-sudo tee /etc/systemd/network/20-wwan.network >/dev/null <<'EOT'
-[Match]
-Type=wwan
-
-[Link]
-RequiredForOnline=routable
-
-[Network]
-DHCP=yes
-
-[DHCPv4]
-UseDNS=no
-RouteMetric=700
-
-[IPv6AcceptRA]
-UseDNS=no
-RouteMetric=700
-EOT
-sudo systemctl enable systemd-networkd.service
-# networkd and NetworkManager must not both manage links
-if systemctl is-enabled -q NetworkManager.service 2>/dev/null; then
-  sudo systemctl disable NetworkManager.service
-fi
-
+# Keep networkd's DHCP/RA DNS from overriding it
+for file in /etc/systemd/network/*.network; do
+  [[ -f $file ]] || continue
+  grep -q '^\[DHCPv4\]' "$file" || continue
+  grep -q '^UseDNS=' <(sed -n '/^\[DHCPv4\]/,/^\[/p' "$file") || sudo sed -i '/^\[DHCPv4\]/a UseDNS=no' "$file"
+  if grep -q '^\[IPv6AcceptRA\]' "$file"; then
+    grep -q '^UseDNS=' <(sed -n '/^\[IPv6AcceptRA\]/,/^\[/p' "$file") || sudo sed -i '/^\[IPv6AcceptRA\]/a UseDNS=no' "$file"
+  fi
+done
 # Recover from MTU black holes (VPNs, PPPoE)
 echo 'net.ipv4.tcp_mtu_probing=1' | sudo tee /etc/sysctl.d/99-sysctl.conf >/dev/null
 sudo sysctl --system >/dev/null
@@ -353,8 +283,6 @@ sudo sysctl --system >/dev/null
 sudo systemctl enable iwd.service
 sudo systemctl disable systemd-networkd-wait-online.service
 sudo systemctl mask systemd-networkd-wait-online.service
-# Time sync
-sudo systemctl enable systemd-timesyncd.service
 # Wireless regulatory domain
 sudo sed -i 's/^#\?WIRELESS_REGDOM="\?IL"\?$/WIRELESS_REGDOM="IL"/' /etc/conf.d/wireless-regdom
 
@@ -381,13 +309,6 @@ sudo sed -i 's|^\(auth\s\+\[default=die\]\s\+pam_faillock.so\)\s\+authfail.*$|\1
 # Disable USB autosuspend to prevent peripheral disconnections
 echo 'options usbcore autosuspend=-1' | sudo tee /etc/modprobe.d/disable-usb-autosuspend.conf >/dev/null
 
-# Swap on zram (compressed RAM)
-printf '[zram0]\ncompression-algorithm = zstd\n' | sudo tee /etc/systemd/zram-generator.conf >/dev/null
-
-# PipeWire audio for every user session
-sudo systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
-
-sudo systemctl enable bluetooth.service
 sudo systemctl enable power-profiles-daemon.service
 
 # Maintenance
