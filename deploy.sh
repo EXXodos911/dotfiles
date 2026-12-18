@@ -7,6 +7,12 @@ set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 BASE=(
+  # Needed by this script (base-devel for building AUR packages)
+  base-devel
+  git
+  rsync
+  xdg-user-dirs
+
   # Sway desktop
   sway
   swayidle
@@ -147,7 +153,6 @@ BASE=(
   rpcbind
   dos2unix
   github-cli
-  git
 
   # Development
   clang
