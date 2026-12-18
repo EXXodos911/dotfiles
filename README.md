@@ -4,7 +4,8 @@ My Arch + Sway setup. Files mirror `~/.config`, plus `bashrc` and `bash_profile`
 
 ## Fresh install
 
-After archinstall, log in as your user and run:
+Install with archinstall's **minimal** profile and "Copy ISO network configuration".
+Then log in as your user and run:
 
 ```bash
 git clone https://github.com/EXXodos911/dotfiles
